@@ -52,3 +52,32 @@ python -m unittest discover -s mediciones -p test_ema.py -v
 ```
 
 Pruebas de extremos 0/100, limites, NED invalido/ausente, igualdad tras normalizacion, campos vacios, coherencia entre campos y categorias, combinacion ponderada, formulas NED y exportaciones. Tambien se compararon los detalles NED de los doce conjuntos base contra el evaluador anterior a incorporar EMA: mismos valores por imagen, campo y categoria.
+
+## Consolidacion de rendimiento computacional
+
+Ejecutar solamente la consolidacion de benchmarks existentes, sin inferencias:
+
+```powershell
+python mediciones/consolidate_benchmarks.py
+```
+
+Opciones: `--experiments /path/experimento`, `--output /path/comparacion_rendimiento.xlsx`. Por defecto guarda `experimento/comparacion_rendimiento.xlsx` y un CSV por hoja. `evaluate_experiments.py` incorpora las mismas cuatro hojas automaticamente a `comparacion_ema.xlsx`.
+
+- `rendimiento_general`: una fila por modelo, media y suma de tiempos de inferencia en segundos, media de picos y maximo pico GPU en MiB.
+- `rendimiento_conjuntos`: esos indicadores para los cuatro conjuntos base y los dos combinados.
+- `benchmark_detalle`: mediciones individuales, errores, validez y archivo fuente.
+- `benchmark_fuentes`: archivo seleccionado, candidatos, cobertura y estado por conjunto/modelo.
+
+Busca `ocr_benchmark_FECHA_HORA.xlsx` en `experimento/{conjunto}/resultado/{modelo}` y selecciona el mas reciente por la fecha del nombre, sin sumar ejecuciones repetidas. Si no existe uno fechado, acepta `ocr_benchmark.xlsx` o `benchmark.xlsx` directamente en esa carpeta. Dos archivos heredados son ambiguos y requieren resolver la seleccion. No usa el Excel resumen de la raiz ni recorre carpetas de resultados combinados.
+
+Lee `Resultados`, nunca promedia los `Promedios` precomputados. Identifica imagenes mediante `filename` o `archivo` y las contrasta con `gt.csv` (solo variantes aumentadas en sintetico_aum); si falta usa `resultado_dep.csv` o `resultados.csv`. Se prioriza el ground truth para que resultados OCR parciales no inflen la cobertura. Registra el CSV utilizado en `population_source`. Omite imagenes ajenas al conjunto registrando su cantidad. Errores, metricas ausentes, no finitas o negativas se conservan en el detalle pero se excluyen de los agregados y se cuentan explicitamente. Archivos faltantes/invalidos aparecen en cobertura; cero mediciones validas produce valores vacios, no cero. Identificadores duplicados invalidan el archivo. Para comparar modelos con cobertura distinta revisar las poblaciones antes de interpretar los promedios.
+
+El promedio general y los combinados usan filas individuales; no promedian promedios de conjuntos y no duplican las filas combinadas. La memoria corresponde a los campos historicos `gpu_inference_peak_mb`, realmente MiB. Se informa tanto la media de picos por imagen como el maximo registrado. No es porcentaje de utilizacion GPU ni memoria exclusiva del proceso. Los tiempos son los registrados por el servidor y no incluyen el coste HTTP ni las pausas entre consultas. La carga queda disponible en el detalle, pero no se promedia como si fueran cargas independientes.
+
+Las carpetas identifican familias de modelos, no certifican la revision del checkpoint que genero un archivo. Al seleccionar el ultimo benchmark, comprobar que corresponda a la misma ejecucion y version de las predicciones. No se infiere esa correspondencia a partir de la fecha.
+
+Pruebas de consolidacion:
+
+```powershell
+python -m unittest discover -s mediciones -p "test_*.py" -v
+```

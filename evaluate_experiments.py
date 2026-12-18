@@ -4,6 +4,7 @@ from pathlib import Path
 import tempfile
 import pandas as pd
 from ocr_ned_evaluation import evaluate, load_csv, ema_summary, export_reports
+from consolidate_benchmarks import collect_benchmarks
 
 MODELS = {"deepseek": "DeepSeek-OCR", "paddleocr": "PaddleOCR-VL", "mineru": "MinerU2.5"}
 DATASETS = {"original": "Real original", "aumentada": "Real augmented",
@@ -55,7 +56,7 @@ def run(root, output=None):
                            {"detalle": combined, "resumen": ned, "ema": ema})
             summaries.append(ema)
     export_reports(output / "comparacion_ema.xlsx", {"ema": pd.concat(summaries, ignore_index=True),
-                   "detalle": pd.concat(details, ignore_index=True), "cobertura": pd.DataFrame(audits)})
+                   "detalle": pd.concat(details, ignore_index=True), "cobertura": pd.DataFrame(audits), **collect_benchmarks(root)})
 
 
 def main():
